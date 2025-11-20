@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>银行小员工：逆袭之路 (V3.0 平衡版)</title>
+    <style>
+        :root { --primary: #1a5f7a; --accent: #ff6b6b; --bg: #f0f2f5; --card: #ffffff; --text: #2c3e50; }
+        body { font-family: 'Segoe UI', 'PingFang SC', sans-serif; background: var(--bg); color: var(--text); max-width: 600px; margin: 0 auto; padding: 20px; min-height: 100vh; display: flex; flex-direction: column; }
+        
+        /* 头部与数值栏 */
+        .header { text-align: center; margin-bottom: 15px; }
+        .header h1 { color: var(--primary); font-size: 1.5rem; margin: 0 0 5px 0; }
+        .header p { font-size: 0.9rem; color: #666; margin: 0; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; background: var(--card); padding: 15px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .stat-item { text-align: center; font-size: 0.85rem; color: #666; }
+        .stat-value { font-weight: bold; font-size: 1.1rem; display: block; margin-top: 4px; }
+        .salary { color: #27ae60; } 
+        .mood { color: #e74c3c; } 
+        .value { color: #8e44ad; }
+
+        /* 游戏主卡片 */
+        .game-card { background: var(--card); border-radius: 16px; padding: 24px; box-shadow: 0 10px 20px rgba(0,0,0,0.08); flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; transition: height 0.3s; }
+        
+        .event-header { margin-bottom: 15px; }
+        .event-tag { display: inline-block; background: #e1f0fa; color: #1a5f7a; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; margin-bottom: 8px; font-weight: bold; letter-spacing: 0.5px; }
+        .event-title { font-size: 1.25rem; font-weight: 800; margin-bottom: 12px; color: #2c3e50; line-height: 1.3; }
+        .event-desc { font-size: 1rem; line-height: 1.6; color: #555; margin-bottom: 25px; background: #f8f9fa; padding: 15px; border-radius: 10px; border-left: 4px solid var(--primary); }
+        
+        /* 选项按钮 */
+        .options-box { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn { background: #fff; border: 2px solid #eee; padding: 15px; border-radius: 12px; text-align: left; cursor: pointer; transition: all 0.2s; font-size: 0.95rem; position: relative; overflow: hidden; display: flex; align-items: center; }
+        .option-btn:hover { border-color: var(--primary); background: #f0f7fa; transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
+        .option-btn:active { transform: scale(0.98); }
+        .btn-icon { margin-right: 10px; font-size: 1.2rem; }
+
+        /* 弹窗与结果 */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(3px); }
+        .modal-content { background: white; padding: 30px; border-radius: 16px; width: 85%; max-width: 380px; text-align: center; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        @keyframes popIn { from {transform: scale(0.8); opacity: 0;} to {transform: scale(1); opacity: 1;} }
+        
+        .result-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 10px; color: #333; }
+        .result-text { font-size: 1rem; color: #555; margin-bottom: 20px; line-height: 1.5; }
+        .result-changes { font-family: 'Courier New', monospace; color: #888; font-size: 0.85rem; background: #f5f5f5; padding: 8px; border-radius: 6px; display: inline-block; }
+        
+        .next-btn { background: var(--primary); color: white; border: none; padding: 12px 35px; border-radius: 30px; margin-top: 20px; cursor: pointer; font-size: 1rem; font-weight: bold; box-shadow: 0 4px 10px rgba(26, 95, 122, 0.3); transition: 0.2s; }
+        .next-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(26, 95, 122, 0.4); }
+
+        /* 结局与成就 */
+        .ending-screen { display: none; text-align: center; }
+        .ending-screen h2 { font-size: 1.8rem; margin-bottom: 15px; color: var(--primary); }
+        .ending-desc { text-align: left; margin: 20px 0; line-height: 1.7; font-size: 1rem; color: #444; }
+        
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #f1c40f; color: #333; padding: 10px 20px; border-radius: 50px; display: none; box-shadow: 0 5px 15px rgba(0,0,0,0.2); z-index: 2000; font-weight: bold; font-size: 0.9rem; animation: slideDown 0.4s; }
+        @keyframes slideDown { from {top: -50px;} to {top: 20px;} }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🏦 总行管培生：逆袭之路</h1>
+        <p>第 <span id="step-display">1</span> / 20 步</p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-item"><div>💰 薪资</div><span class="stat-value salary" id="stat-salary">8000</span></div>
+        <div class="stat-item"><div>📉 心情</div><span class="stat-value mood" id="stat-mood">70</span></div>
+        <div class="stat-item"><div>📈 价值</div><span class="stat-value value" id="stat-value">10</span></div>
+    </div>
+
+    <div class="game-card" id="game-screen">
+        <div class="event-header">
+            <span class="event-tag" id="event-tag">日常</span>
+            <div class="event-title" id="event-title">加载中...</div>
+            <div class="event-desc" id="event-desc">正在生成随机题库...</div>
+        </div>
+        <div class="options-box" id="options-box"></div>
+    </div>
+
+    <div class="game-card ending-screen" id="ending-screen">
+        <h2 id="end-title"></h2>
+        <div class="ending-desc" id="end-desc"></div>
+        <button class="next-btn" onclick="location.reload()">🔁 重新投胎（再来一局）</button>
+    </div>
+
+    <div class="modal" id="result-modal">
+        <div class="modal-content">
+            <div class="result-title" id="result-title">本月结果</div>
+            <p class="result-text" id="result-text"></p>
+            <div class="result-changes" id="result-changes"></div>
+            <br>
+            <button class="next-btn" onclick="nextTurn()">下一步</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+<script>
+// ==========================================
+// 1. 手动编写的“核心”事件库 (平衡版：增加正向反馈)
+// ==========================================
+const manualEventsPool = [
+    // --- 👍 新增：机遇与正向事件 (大幅增加生存率) ---
+    {
+        tag: "机遇", title: "分行技能大赛",
+        desc: "分行举办点钞和录入技能大赛。作为年轻的管培生，这是你露脸的好机会，但需要熬夜练习。",
+        opts: [
+            {t:"死磕练习，拿下第一", eff:{mood:-5, value:+15, perf:+20, salary:+1000}, msg:"你手指都磨破了，但拿到了冠军！行长在全行面前表扬了你，奖金到手！"},
+            {t:"随便练练，重在参与", eff:{moyu:+5, mood:+5}, msg:"你没拿奖，但也没丢人。省下的时间睡了个好觉。"},
+            {t:"弃权，那是柜员的事", eff:{value:-5}, msg:"大家觉得你眼高手低，错失了一次展示机会。"}
+        ]
+    },
+    {
+        tag: "人脉", title: "好心的老柜员",
+        desc: "看你被业务折磨得焦头烂额，带你的师傅王姐（老柜员）悄悄把你拉到一边。",
+        opts: [
+            {t:"虚心请教，叫声师傅", eff:{mood:+10, value:+5, perf:+5}, msg:"王姐教了你几个'不违规但省事'的绝招，工作效率翻倍！心情大好。"},
+            {t:"请她喝奶茶", eff:{salary:-30, mood:+5, value:+5}, msg:"一杯奶茶换来了王姐的庇护，以后有人欺负你她帮你骂回去。"},
+            {t:"保持距离，我是管培生", eff:{mood:-5}, msg:"王姐摇摇头走了。接下来你只能自己踩坑。"}
+        ]
+    },
+    {
+        tag: "机遇", title: "大客户的赞赏",
+        desc: "你帮一个不懂手机银行的大爷操作了半小时。没想到大爷是本地某企业老板的爹。",
+        opts: [
+            {t:"礼貌送别，不求回报", eff:{value:+10, perf:+10, mood:+5}, msg:"两天后，大爷带着儿子来存了1000万结构性存款，点名要你办！全行轰动！"},
+            {t:"趁机推销理财", eff:{perf:+5}, msg:"大爷买了点理财，但也只把你当个普通销售。"},
+            {t:"加个微信", eff:{value:+5}, msg:"获得了一个潜在的高净值客户人脉。"}
+        ]
+    },
+    {
+        tag: "摸鱼", title: "系统维护的午后",
+        desc: "接到通知，总行系统临时维护2小时。所有业务暂停。天赐良机！",
+        opts: [
+            {t:"趴在桌上补觉", eff:{mood:+15, moyu:+10}, msg:"这2小时睡眠质量极高，你感觉灵魂回到了身体里。"},
+            {t:"看业务书学习", eff:{value:+10, perf:+5}, msg:"行长路过看到了，对你的勤奋印象深刻。内卷成功。"},
+            {t:"和同事聊八卦", eff:{mood:+10, value:+2}, msg:"你知道了分行长的绯闻，在这个无聊的下午极其解压。"}
+        ]
+    },
+    {
+        tag: "股市", title: "年终奖理财",
+        desc: "虽然工资不高，但你攒了一点钱。最近股市好像有点动静。",
+        opts: [
+            {t:"梭哈热门股", eff:{salary:+3000, mood:+10}, msg:"运气爆棚！你抓住了个涨停板，赚的比工资还多！(注意：纯属运气)"},
+            {t:"买定期存款", eff:{salary:+200}, msg:"稳稳的幸福。虽然少，但保本。"},
+            {t:"消费！买包/买鞋", eff:{salary:-2000, mood:+20}, msg:"钱没了，但快乐回来了！看着新买的装备，你觉得还能再干500年。"}
+        ]
+    },
+    {
+        tag: "柜台", title: "膀胱的挑战",
+        desc: "今日柜台业务爆满，连续坐了3个小时。想上厕所，但大堂经理喊：'坚持一下！'",
+        opts: [
+            {t:"憋着！我是专业的", eff:{mood:-5, perf:+5, value:+2}, msg:"你凭借毅力憋住了，行长夸你敬业。"}, // 减少心情扣除，增加价值
+            {t:"挂'暂停'牌冲向厕所", eff:{mood:+10, moyu:+5}, msg:"生理得到了解放，心情舒畅。虽然被说了两句，但无所谓。"},
+            {t:"喝水以毒攻毒", eff:{mood:-10}, msg:"错误的决定，面部表情逐渐扭曲。"}
+        ]
+    },
+    {
+        tag: "柜台", title: "发霉的零钱",
+        desc: "阿姨提着一袋发霉、粘着鱼鳞的一元纸币来存钱。味道弥漫了整个网点。",
+        opts: [
+            {t:"戴口罩耐心清点", eff:{mood:-10, perf:+10, value:+5}, msg:"虽然恶心，但你的耐心感动了阿姨，她夸你是'好孩子'。"}, // 增加Perf和Value
+            {t:"建议去隔壁行", eff:{perf:-2}, msg:"成功祸水东引。"},
+            {t:"假装机器坏了", eff:{moyu:+5}, msg:"拖延战术成功。"}
+        ]
+    },
+    {
+        tag: "营销", title: "ETC幽灵指标",
+        desc: "行长要求每人必须完成5个ETC，完不成的晚上别走！",
+        opts: [
+            {t:"去高速口拦车", eff:{mood:-5, value:+5, perf:+15}, msg:"运气不错拦到两个，行长觉得你很有狼性。"},
+            {t:"自掏腰包买渠道", eff:{salary:-300, perf:+20}, msg:"花了钱消灾，任务超额完成，获得了表扬。"},
+            {t:"摆烂，坐等挨骂", eff:{salary:-100, moyu:+10}, msg:"被扣了点钱，但准点下班回家打游戏了，爽！"}
+        ]
+    },
+    {
+        tag: "合规", title: "神秘人检查",
+        desc: "传说中的'神秘人'来了。一个带着墨镜的奇怪男子走进来。",
+        opts: [
+            {t:"全程跪式服务", eff:{perf:+15, value:+5}, msg:"虽然他只是装酷，但你的服务姿态被监控拍到，成了全行范本。"},
+            {t:"正常接待", eff:{perf:-2}, msg:"没太在意，结果被扣了0.5分，问题不大。"},
+            {t:"对他暗号", eff:{moyu:+5, mood:+5}, msg:"你对他眨眼，他把你当神经病，你笑得肚子疼。"}
+        ]
+    },
+    {
+        tag: "职场", title: "行长的PPT",
+        desc: "行长明天要汇报，让你'随便'帮他美化一下PPT。",
+        opts: [
+            {t:"通宵做精品", eff:{mood:-10, perf:+20, value:+10}, msg:"行长汇报大获成功，把你视为心腹！这是升职的关键一步。"}, // 大幅增加收益
+            {t:"套模板敷衍", eff:{moyu:+5}, msg:"行长虽然不太满意，但也没说什么。"},
+            {t:"找淘宝做", eff:{salary:-100, perf:+10}, msg:"花小钱办大事，行长惊叹于你的设计天赋。"}
+        ]
+    },
+    {
+        tag: "摸鱼", title: "带薪拉屎Plus",
+        desc: "你发现二楼信贷部旁边的厕所WiFi信号最好，且没人去。",
+        opts: [
+            {t:"立刻占领高地", eff:{moyu:+15, mood:+15}, msg:"你在里面刷了半小时视频，感觉人生充满了希望。"},
+            {t:"分享给同事", eff:{value:+5, mood:+5}, msg:"建立了'厕所同盟'，职场关系+1。"},
+            {t:"碰到行长", eff:{mood:-5}, msg:"尴尬的对视，原来这也是行长的秘密基地。"}
+        ]
+    },
+    {
+        tag: "生活", title: "被取消的约会",
+        desc: "今晚约了人吃饭，但运钞车坏路上了，必须等款车来才能走。",
+        opts: [
+            {t:"放鸽子", eff:{mood:-15}, msg:"对方把你拉黑了。"},
+            {t:"找人顶班", eff:{salary:-50, mood:+10}, msg:"花钱买自由，赶上了约会，度过了浪漫的一晚。"},
+            {t:"骂运钞公司", eff:{mood:+2}, msg:"嘴上痛快了一下。"}
+        ]
+    },
+    {
+        tag: "柜台", title: "五万零一元",
+        desc: "客户找茬：'取49999！' 取完后又说：'再取一块钱！'",
+        opts: [
+            {t:"机械式办理", eff:{mood:-10, perf:+5}, msg:"没有感情的机器人，客户觉得无趣走了。"},
+            {t:"严词拒绝", eff:{salary:-100, mood:+15}, msg:"虽然被扣钱，但你怼了他，全网点的人都视你为英雄！"},
+            {t:"教他用网银", eff:{value:+10, perf:+5}, msg:"你感化了客户，他下次专门给你带了水果。"}
+        ]
+    },
+    {
+        tag: "营销", title: "丑陋的生肖金",
+        desc: "总行发了一批丑出天际的生肖金条，行长让你必须卖出去一根。",
+        opts: [
+            {t:"硬推给老同学", eff:{mood:-5, value:-2}, msg:"同学没买，还屏蔽了你的朋友圈。"},
+            {t:"自己买一根", eff:{salary:-1500, perf:+15, value:+5}, msg:"破财免灾，行长觉得你这人能处。"}, // 增加Value
+            {t:"摆烂", eff:{perf:-10}, msg:"任务没完成，被念叨了一周。"}
+        ]
+    },
+    {
+        tag: "总行", title: "空降调研",
+        desc: "总行领导来调研。他问：'平时填报表大概花多少时间？'",
+        opts: [
+            {t:"实话实说'3小时'", eff:{mood:-2}, msg:"领导记下来了。"},
+            {t:"违心说'不累'", eff:{perf:+10, value:+5}, msg:"领导满意地点头，记住了你的名字。"},
+            {t:"阴阳怪气", eff:{salary:-500, mood:+20}, msg:"你当众吐槽，虽然被罚款，但成为了基层传颂的勇士！"}
+        ]
+    },
+    {
+        tag: "柜台", title: "百岁老人",
+        desc: "家属推着昏睡的百岁老人来重置密码，系统要求人脸识别。",
+        opts: [
+            {t:"疯狂喊爷爷", eff:{mood:-10}, msg:"嗓子哑了。"},
+            {t:"申请上门", eff:{perf:-5}, msg:"主管嫌麻烦，但还是去了。"},
+            {t:"手动辅助", eff:{perf:+15, value:-5}, msg:"你帮老人撑开眼皮过脸，虽然违规，但家属千恩万谢，送了锦旗！"} // 高收益风险
+        ]
+    },
+    {
+        tag: "柜台", title: "被吞掉的卡",
+        desc: "ATM吞卡，大哥在外面疯狂拍打机器并咆哮。",
+        opts: [
+            {t:"肉身挡机器", eff:{perf:+10, salary:+200}, msg:"保护了行产，行长奖励了你200块！"},
+            {t:"躲玻璃后", eff:{moyu:+5}, msg:"吃瓜看戏。"},
+            {t:"远程重启", eff:{perf:-2}, msg:"机器死机了。"}
+        ]
+    },
+    {
+        tag: "职场", title: "背锅侠",
+        desc: "主管操作失误导致投诉，暗示是你没提醒他。",
+        opts: [
+            {t:"含泪背锅", eff:{mood:-10, value:+10, perf:+5}, msg:"主管私下请你吃饭，并承诺年底给你评优。忍辱负重！"},
+            {t:"当众对质", eff:{mood:+15, perf:-10}, msg:"主管脸绿了，你赢了清白，心情大好！"},
+            {t:"写辞职信", eff:{value:+2}, msg:"吓唬一下他们。"}
+        ]
+    },
+   {
+        tag: "身体", title: "指纹消失术",
+        desc: "早上打卡，考勤机怎么都识别不出你的指纹。老柜员看了一眼你起皮的手指说：'正常，钞票摸多了，指纹磨没了。' 后面排队的人开始催了。",
+        opts: [
+            {t:"疯狂哈气再按", eff:{mood:-5}, msg:"试了十次终于成功，但被通报'打卡迟到'，扣款50。"},
+            {t:"申请人脸识别", eff:{value:-2}, msg:"人事说流程太麻烦，让你平时多涂护手霜。你看着桌上那瓶大宝陷入沉思。"},
+            {t:"用透明胶带粘一下", eff:{moyu:+5, perf:+2}, msg:"居然成功了！这是老柜员传授的'偏方'，你觉得自己掌握了核心科技。"}
+        ]
+    },
+    {
+        tag: "营销", title: "开门红誓师大会",
+        desc: "全行召开'开门红'誓师大会。行长要求所有人穿红内裤/红袜子，还得喝'壮行酒'（其实是红牛），并大喊口号：'首战用我，用我必胜！' 尴尬癌犯了。",
+        opts: [
+            {t:"喊得最大声", eff:{perf:+15, value:+5, mood:-10}, msg:"你出卖了灵魂，但行长把唯一的'优秀标兵'红花戴在了你胸前。"},
+            {t:"张嘴不出声", eff:{moyu:+5}, msg:"你在人群中滥竽充数，看着周围像打了鸡血一样的同事，觉得这里是传销窝点。"},
+            {t:"拍照发小红书", eff:{mood:+10, value:+2}, msg:"配文'救命'。获得了500个赞，大家都在评论区哈哈哈哈。"}
+        ]
+    },
+    {
+        tag: "生活", title: "消失的午休",
+        desc: "中午轮休只有20分钟。外卖刚打开，大堂经理冲进来说：'那个谁，快出来！有个对公账户急着要盖章，客户在闹了！'",
+        opts: [
+            {t:"盖上饭盒，出去干活", eff:{mood:-15, perf:+5}, msg:"办完业务回来，饭已经凉透了。你一边吃冷饭一边想哭。"},
+            {t:"三口并做一口吞", eff:{mood:-5}, msg:"你在一分钟内吃完了那份黄焖鸡，胃差点抽筋，但保住了热量。"},
+            {t:"假装上厕所", eff:{moyu:+5, perf:-5}, msg:"你在厕所躲了10分钟，客户骂骂咧咧地走了。"}
+        ]
+    },
+    {
+        tag: "营销", title: "鸡蛋保卫战",
+        desc: "网点搞活动，存款一万送一盒鸡蛋。一个大妈存了9900，非要鸡蛋。你说系统过不去，大妈直接躺地上了。",
+        opts: [
+            {t:"自掏腰包补100", eff:{salary:-100, mood:+5}, msg:"为了耳根清净，你帮她存了100。大妈拿着鸡蛋夸你'会来事'。"},
+            {t:"坚决不给", eff:{mood:-10, perf:-5}, msg:"大妈在大厅骂了你一小时，最后行长出来送了她两盒，并批评你'不懂变通'。"},
+            {t:"把自己的早饭给她", eff:{value:+2}, msg:"你把自己带的两个煮鸡蛋给了她。大妈愣住了，居然不好意思再闹了。"}
+        ]
+    },
+    {
+        tag: "职场", title: "关系户的烦恼",
+        desc: "跟你一起进来的管培生小张，每天只负责浇花和取快递，下午三点就溜。听说他二舅是分行一把手。今天行长让你帮小张写周报。",
+        opts: [
+            {t:"认真帮写", eff:{value:+5, mood:-10}, msg:"你写得很完美，小张被表扬了。他请你喝了杯星巴克，说'以后哥罩你'。"},
+            {t:"随便糊弄", eff:{mood:+5}, msg:"周报写得像流水账。行长居然没看出来，反正小张也不在乎。"},
+            {t:"婉拒", eff:{value:-5}, msg:"行长觉得你'不团结同事'。小张以后看你的眼神都不对劲了。"}
+        ]
+    },
+    {
+        tag: "技术", title: "行长的手机",
+        desc: "行长把手机扔给你：'你是硕士，懂电脑，帮我看看手机咋没声音了？' 你一看，他把静音键拨下来了。",
+        opts: [
+            {t:"一秒拨回去", eff:{value:-2}, msg:"行长觉得这也没啥技术含量，'现在的研究生也就这样'。"},
+            {t:"假装操作十分钟", eff:{value:+10, moyu:+5}, msg:"你眉头紧锁，又是重启又是清理内存，最后搞定。行长惊叹：'还是年轻人懂技术！'"},
+            {t:"推荐他换新手机", eff:{mood:+5}, msg:"你趁机给他安利了最新款，虽然没解决问题，但聊得很开心。"}
+        ]
+    },
+    {
+        tag: "柜台", title: "数钢镚的噩梦",
+        desc: "公交公司的押运员来了，倒出两大麻袋的一元硬币。'存钱！' 机器过不去，只能手点。",
+        opts: [
+            {t:"叫上全网点一起数", eff:{perf:+5, mood:+5}, msg:"大家一边聊天一边数，居然有点团建的感觉。"},
+            {t:"一个人默默数到天黑", eff:{mood:-20, perf:+10}, msg:"手指头全黑了，指甲缝里都是泥。下班时手还在抖。"},
+            {t:"借口手疼去大堂", eff:{moyu:+5, value:-5}, msg:"把这个苦差事留给了实习生。良心痛了一秒。"}
+        ]
+    },
+    {
+        tag: "合规", title: "丢失的凭证",
+        desc: "日终结账，发现少了一张传票（凭证）。翻遍了所有垃圾桶都没找到。找不到不能下班。",
+        opts: [
+            {t:"翻垃圾桶！", eff:{mood:-15, perf:+5}, msg:"你把垃圾桶倒出来一点点找，终于在一团鼻涕纸里找到了。救命。"},
+            {t:"补打一份偷偷塞进去", eff:{salary:-500, value:-10}, msg:"这是严重违规！但为了下班...（被事后监督中心罚款500）。"},
+            {t:"祈祷是夹在别人那里", eff:{moyu:+2}, msg:"结果真在主管的本子里夹着。虚惊一场。"}
+        ]
+    },
+    {
+        tag: "生活", title: "朋友圈的任务",
+        desc: "行里发了海报，要求所有人转发朋友圈，并集齐50个赞。还要截图发大群检查。",
+        opts: [
+            {t:"发大号，群发求赞", eff:{mood:-10, value:-5}, msg:"朋友们以为你被盗号了，或者在做微商。社交形象崩塌。"},
+            {t:"仅分组可见", eff:{moyu:+5}, msg:"分了一个'行里人可见'的组。完美应付检查。"},
+            {t:"P图一张", eff:{salary:-50, perf:-5}, msg:"被行政发现了P图痕迹（赞的名字都一样），通报批评。"}
+        ]
+    },
+    {
+        tag: "柜台", title: "方言障碍",
+        desc: "来个大爷办业务，全程讲极难懂的方言（土话）。你听不懂，大爷以为你态度不好，开始拍桌子。",
+        opts: [
+            {t:"求助保安大哥翻译", eff:{perf:+5, value:+2}, msg:"保安大哥不仅翻译了，还安抚了大爷。保安才是网点的核心资产！"},
+            {t:"一直点头说'好的'", eff:{salary:-200}, msg:"结果给大爷存定期变成了买保险。大爷发现后投诉，你被扣钱。"},
+            {t:"写字交流", eff:{mood:-5}, msg:"虽然慢，但终于办完了。大爷临走说：'这娃是不是聋？'"}
+        ]
+    },
+    {
+        tag: "营销", title: "路边摊摆摊",
+        desc: "为了推销信用卡，周末全员去夜市摆摊。你穿着西装，旁边是卖臭豆腐和烤冷面的。",
+        opts: [
+            {t:"买份烤冷面边吃边推", eff:{mood:+5, perf:+2}, msg:"居然有个大哥看你吃得香，顺手办了张卡。"},
+            {t:"像个雕塑一样站着", eff:{mood:-10, perf:-5}, msg:"无人问津。你觉得自己像个卖保险的假人。"},
+            {t:"送气球给路过的小孩", eff:{value:+5, perf:+5}, msg:"孩子拉着家长来办卡。你掌握了营销密码：搞定吞金兽。"}
+        ]
+    },
+    {
+        tag: "职场", title: "行徽歪了",
+        desc: "分行督导组来看监控，打电话通报：'3号柜员，坐姿不端正，行徽歪了15度。' 正是你。",
+        opts: [
+            {t:"立刻调整，对着探头微笑", eff:{mood:-5}, msg:"督导很满意你的态度。你觉得自己像个提线木偶。"},
+            {t:"心里骂娘，不做理会", eff:{salary:-50}, msg:"被记了一笔'屡教不改'，罚款50。"},
+            {t:"用胶水把行徽粘死", eff:{value:+2, mood:+2}, msg:"再也不会歪了，但也拿不下来了。洗衣服时很麻烦。"}
+        ]
+    },
+    {
+        tag: "生活", title: "过年发红包",
+        desc: "过年回家，亲戚听说你在银行，都觉得你很有钱。实际上你年终奖还没发。",
+        opts: [
+            {t:"打肿脸充胖子", eff:{salary:-2000, value:+5}, msg:"发了大红包，亲戚夸你有出息。你看着余额吃土。"},
+            {t:"哭穷卖惨", eff:{mood:+5}, msg:"展示你的工资条。亲戚们沉默了，甚至想给你塞钱。"},
+            {t:"趁机推销存款", eff:{perf:+10, mood:-5}, msg:"'二姨，压岁钱存我这吧？' 这种敬业精神让你成为了亲戚圈的鬼见愁。"}
+        ]
+    },
+    {
+        tag: "柜台", title: "老花镜风波",
+        desc: "客户说网点的老花镜太模糊，看不清字，非说你这是'歧视老年人'。",
+        opts: [
+            {t:"拿衣角帮他擦擦", eff:{mood:-2}, msg:"客户还是嫌弃。"},
+            {t:"把自己眼镜借给他", eff:{value:+5, perf:+5}, msg:"虽然度数不配，但客户被你的真诚打动了。"},
+            {t:"自费买个擦镜布", eff:{salary:-10}, msg:"放在柜台专用。"}
+        ]
+    },
+    {
+        tag: "摸鱼", title: "快递堆积",
+        desc: "双十一过后，前台堆满了你的快递。行长正走过来。",
+        opts: [
+            {t:"谎称是客户礼品", eff:{value:+5, perf:+2}, msg:"你说是给大客户买的维护礼品。行长夸你'有心了'。"},
+            {t:"光速踢到桌子底下", eff:{moyu:+5}, msg:"动作太快扭到了腰，但保住了快递。"},
+            {t:"坦然承认", eff:{mood:-5}, msg:"行长让你下次寄到家里，'影响行容'。"}
+        ]
+    },
+    {
+        tag: "职场", title: "会议叠会议",
+        desc: "晚上8点，你已经连续参加了第三个视频会议：总行'传达精神'，分行'细化落实'，支行'表态承诺'。你盯着屏幕，大脑已经停止工作。",
+        opts: [
+            {t:"认真记笔记，写下行动计划", eff:{perf:+10, value:+5, mood:-5}, msg:"你成为了唯一一个听懂的人，会后被行长单独表扬。"},
+            {t:"关摄像头，静音玩手机", eff:{moyu:+10, mood:+10}, msg:"成功逃离精神折磨，身心愉悦。只要不被点名，就是胜利！"},
+            {t:"找借口退出，假装掉线", eff:{mood:-5, value:-2}, msg:"行长发现了，给你发了私信：'不要耍小聪明！'"}
+        ]
+    },
+    {
+        tag: "营销", title: "疯狂的揽储电话",
+        desc: "月底揽储指标还差500万。行长要求你给所有通讯录好友打电话，推销'高收益理财'，其实是高风险产品。",
+        opts: [
+            {t:"硬着头皮打，只求完成任务", eff:{perf:+15, mood:-10, value:-5}, msg:"你成功卖出去了，但损失了几个老朋友。业绩上去了，良心下不来了。"},
+            {t:"只打给父母亲戚 (求保护)", eff:{salary:-500, mood:+5}, msg:"父母帮你顶上了，你发誓以后好好孝敬他们，但本月工资少了500。"},
+            {t:"假装信号不好，推说打不通", eff:{moyu:+5, perf:-5}, msg:"行长自己去打了，回来眼神充满了鄙视。"}
+        ]
+    },
+    {
+        tag: "技术", title: "升级后的BUG",
+        desc: "总行内网系统昨晚升级，今天一早发现所有报表格式全乱了。主管要求你，唯一的'年轻人'，手动修正上千条数据。",
+        opts: [
+            {t:"熬夜硬干，顺便学习VBA", eff:{mood:-10, perf:+15, value:+10}, msg:"你不仅修好了，还写了个小脚本，效率提升百倍！被誉为'网点IT侠'。"},
+            {t:"找IT部门吵架", eff:{mood:+5, value:-5}, msg:"IT部门说这是基层数据问题，他们不背锅。你被反怼一通。"},
+            {t:"建议退回老版本", eff:{value:+5, mood:+5}, msg:"主管觉得你说的有道理，但没人敢提。你因此获得了'敢言'的标签。"}
+        ]
+    },
+    {
+        tag: "职场", title: "团建的惩罚",
+        desc: "周末强制团建爬山。由于你的小组业绩最差，被惩罚在山顶大声喊出'我要存款！我要存款！'",
+        opts: [
+            {t:"含泪激情呐喊", eff:{perf:+15, mood:-10}, msg:"你喊得声嘶力竭，获得了行长的高度认可。"},
+            {t:"拒绝，装病晕倒", eff:{moyu:+10, mood:+10}, msg:"成功逃避，获得了宝贵的休息时间。但下次团建你肯定是重点关注对象。"},
+            {t:"改喊'我要睡觉！我要睡觉！'", eff:{mood:+15, value:+5}, msg:"行长气笑了，围观群众也笑了。你成功地把尴尬变成了幽默。"}
+        ]
+    },
+    {
+        tag: "合规", title: "形象被点名",
+        desc: "你穿了双舒适的运动鞋来上班，结果被合规部抓拍上传到内网，通报批评'着装不规范，缺乏职业形象'。",
+        opts: [
+            {t:"立刻换上高跟鞋（或皮鞋）", eff:{mood:-5, perf:+5}, msg:"脚踝在抗议，但合规得分上去了。"},
+            {t:"找鞋子不舒服的理由辩解", eff:{value:+5, mood:+5}, msg:"你成功说服了主管，他帮你挡下了这次批评。"},
+            {t:"反击：偷偷抓拍别人的违规", eff:{moyu:+5, value:-5}, msg:"你发现副行长在穿短袜。你威胁要举报，结果被他反过来威胁。"}
+        ]
+    },
+    {
+        tag: "人脉", title: "昂贵的茶叶",
+        desc: "一个大客户为了感谢你帮他解决一个难题，偷偷塞给你一盒顶级茶叶。行规禁止收礼，但你真的很缺钱。",
+        opts: [
+            {t:"立即上交行长，走合规流程", eff:{value:+15, perf:+10}, msg:"行长夸你品德高尚，决定给你记大功。客户对你的信任度也提高了。"},
+            {t:"偷偷收下，藏在衣柜里", eff:{salary:+2000, value:-10}, msg:"你获得了不义之财，卖掉后薪资暴涨。但心里总有点不安。"},
+            {t:"婉拒，只介绍合规产品", eff:{value:+10, mood:+5}, msg:"客户认为你不贪小便宜，对你的职业素养更加认可。"}
+        ]
+    },
+    {
+        tag: "职场", title: "背锅的艺术",
+        desc: "柜台出了一个流程错误，需要有人承担责任。主管看着你，给你一个'你懂的'眼神：'你先担着，我给你补回来。'",
+        opts: [
+            {t:"承认错误，展现担当", eff:{mood:-5, value:+10, perf:+5}, msg:"你获得了主管的感激，并建立了他欠你一个人情的事实。"},
+            {t:"甩给实习生", eff:{mood:-10, value:-15}, msg:"实习生哭了。虽然你逃脱了惩罚，但你成为了网点里最卑鄙的人。"},
+            {t:"找出真正犯错的人（主管）", eff:{mood:+10, perf:-10}, msg:"主管被罚了，你在网点彻底得罪了他。但你坚持了原则。"}
+        ]
+    },
+    {
+        tag: "学习", title: "资格证压力",
+        desc: "今年必须考过CFA/AFP等专业证书。工作已经占用了所有时间，你必须牺牲睡眠来学习。",
+        opts: [
+            {t:"牺牲睡眠，疯狂学习", eff:{value:+20, perf:+10, mood:-10}, msg:"虽然很累，但你成功通过！总行价值猛增，有了晋升资本！"},
+            {t:"上班摸鱼学习，平衡心态", eff:{value:+10, moyu:+15, mood:+5}, msg:"利用带薪拉屎时间学习，你找到了内卷的最高境界。"},
+            {t:"裸考，佛系应对", eff:{mood:+5, perf:-5}, msg:"没考过。但至少睡了个好觉。"}
+        ]
+    },
+    {
+        tag: "职场", title: "客户投诉升温",
+        desc: "一个客户在社交媒体上恶意诽谤你，声称你态度恶劣，并在评论区大量引流，形成了小型舆情。",
+        opts: [
+            {t:"走法律途径，收集证据", eff:{value:+15, salary:-1000, mood:-10}, msg:"你花了1000块请律师，但成功维护了银行声誉和个人清白，分行给你发了慰问金。"},
+            {t:"忍气吞声，让舆论过去", eff:{mood:-15}, msg:"你被网暴了一天，心情跌至谷底。"},
+            {t:"私下联系对方道歉+赔礼", eff:{salary:-200, perf:+5}, msg:"花了200块钱让客户删帖。解决了问题，但助长了歪风。"}
+        ]
+    },
+    {
+        tag: "生活", title: "难吃的食堂",
+        desc: "今天的食堂饭菜又油又咸，而且只有半小时吃饭时间。你想吃点好的改善心情。",
+        opts: [
+            {t:"忍着吃完", eff:{mood:-5}, msg:"你觉得自己像个干电池。"},
+            {t:"偷偷叫外卖", eff:{salary:-50, mood:+10}, msg:"虽然花了钱，但美食治愈了一切！"},
+            {t:"只吃水果，下午减肥", eff:{value:+5, mood:-5}, msg:"为了变美，你忍住了饥饿。"}
+        ]
+    },
+    {
+        tag: "合规", title: "合规部的尺子",
+        desc: "合规部来网点检查，竟然拿着尺子量现金区的安全线是否标准，还检查你的桌面文件是否'排列整齐'。",
+        opts: [
+            {t:"完美配合，整理桌面", eff:{perf:+10, mood:-5}, msg:"督导组对你的网点非常满意，给了一个'优秀'评价。"},
+            {t:"提出质疑：形式主义", eff:{mood:+5, value:-5}, msg:"督导组的脸色很难看，但也没说什么。你获得了同事的敬佩。"},
+            {t:"偷偷把重要文件藏起来", eff:{moyu:+5}, msg:"成功让督导组找不到任何把柄。"}
+        ]
+    },
+    {
+        tag: "机遇", title: "总行调令",
+        desc: "晚上接到一个陌生电话，对方自称是总行人力资源部，通知你'试用期已过，表现优异，准备调回总行'，但需要你立刻提交一份'思想汇报'。",
+        opts: [
+            {t:"熬夜写一篇深度汇报", eff:{value:+20, perf:+15, mood:-10}, msg:"汇报获得总行领导赏识，调令顺利下发！鲤鱼跳龙门！"},
+            {t:"怀疑是诈骗，直接挂断", eff:{value:-10}, msg:"第二天行长问你：'总行电话你为什么不接？' 你错失了机会。"},
+            {t:"找行长确认并求助", eff:{value:+5, perf:+5}, msg:"行长帮你润色了汇报，你学到了职场'借力'的智慧。"}
+        ]
+    },
+    {
+        tag: "加班", title: "冰冷的盒饭",
+        desc: "晚上10点，你还在忙着处理日终报表。桌上是行里统一订购的、已经冰冷的盒饭。",
+        opts: [
+            {t:"默默吃完，继续工作", eff:{mood:-5, perf:+5}, msg:"你习惯了。银行人的胃都是铁做的。"},
+            {t:"自己点奶茶+炸鸡", eff:{salary:-80, mood:+15}, msg:"小小的奢侈带来了大大的满足，你觉得加班也没那么难熬了。"},
+            {t:"拍照发朋友圈吐槽", eff:{mood:+10, value:-2}, msg:"获得了朋友的同情，但被行长看到了，被要求删帖。"}
+        ]
+    },
+    {
+        tag: "学习", title: "周六的线上学习",
+        desc: "周五下班前，分行通知：明天早上8点必须参加一小时的线上业务培训，全程开摄像头，结束后必须提交心得体会。",
+        opts: [
+            {t:"准时参加，应付过去", eff:{mood:-5, perf:+5}, msg:"你顶着黑眼圈完成了任务。"},
+            {t:"找人代挂，或只挂着人不在", eff:{moyu:+15, mood:+15}, msg:"你获得了宝贵的周末睡眠！"},
+            {t:"认真学习，写出深度心得", eff:{value:+10, perf:+5}, msg:"心得被分行选中作为范文，你的名字被高层看到。"}
+        ]
+    },
+    {
+        tag: "职场", title: "大堂经理甩活",
+        desc: "大堂经理把一个脾气暴躁、业务复杂的客户推给你，小声说：“我肚子疼，你帮我看一下。”",
+        opts: [
+            {t:"接手，完美解决", eff:{perf:+15, value:+10, mood:-5}, msg:"你成功搞定了这个麻烦，大堂经理欠你一个人情，你的业务能力被证明。"},
+            {t:"拒绝：'这是你的活'", eff:{mood:+5, value:-5}, msg:"大堂经理黑着脸回来了，从此你们互相看不顺眼。"},
+            {t:"偷偷录音客户的暴躁言论", eff:{moyu:+5, value:-2}, msg:"你为自己留了后手，但显得过于心机。"}
+        ]
+    },
+    {
+        tag: "营销", title: "卖红酒的银行",
+        desc: "总行要求网点推销一批滞销的'联名款'高端红酒，每卖一瓶计入存款指标。你得像个酒水推销员一样，向大爷大妈介绍年份和口感。",
+        opts: [
+            {t:"假装高雅推销", eff:{perf:+10, mood:-5}, msg:"你成功卖出两瓶，但感觉自己不像个金融人士，像个微商。"},
+            {t:"自己买下任务量", eff:{salary:-800, mood:+5}, msg:"破财免灾。家里多了一批你根本不会喝的红酒。"},
+            {t:"偷偷藏起海报", eff:{moyu:+10, perf:-5}, msg:"只要我看不见，就不用卖。行长来问就说'忘了贴了'。"}
+        ]
+    },
+    {
+        tag: "环境", title: "永恒的温差",
+        desc: "大厅客户投诉空调太热，要求开冷气。但柜台内的你正冻得瑟瑟发抖，戴着薄围巾。",
+        opts: [
+            {t:"忍着，穿厚一点", eff:{mood:-5}, msg:"你悄悄在柜台下穿上了毛裤，但还是冻得手僵，数钱变慢。"},
+            {t:"偷偷把出风口堵住", eff:{moyu:+5, mood:+5}, msg:"你用文件把柜台内的出风口堵住，成功回暖，但客户区的温度飙升。"},
+            {t:"礼貌拒绝客户要求", eff:{value:-5, mood:-5}, msg:"客户投诉你态度不好，但你捍卫了柜台内的生存权。"}
+        ]
+    },
+    {
+        tag: "合规", title: "抽屉里的秘密",
+        desc: "分行突击检查柜台抽屉，要求除了业务用品，其余个人物品一律没收。你的抽屉里有私人零食、抗抑郁药和一把按摩锤。",
+        opts: [
+            {t:"快速把所有东西塞进背包", eff:{mood:-5}, msg:"在督导员走近前一秒完成了清理，但被发现抽屉里有大量面包屑。"},
+            {t:"只留下按摩锤", eff:{value:+5, mood:+5}, msg:"督导员看到了按摩锤，笑着说：'年轻人压力大，可以理解。' 你因此显得很真诚。"},
+            {t:"拒绝打开抽屉", eff:{salary:-200, mood:-10}, msg:"被罚款，但你保住了自己的小秘密。"}
+        ]
+    },
+    {
+        tag: "柜台", title: "充满异味的钱箱",
+        desc: "接手现金区，发现上一个同事的钱箱里散发着一股奇怪的味道，可能是忘了清理的食物残渣。你必须在里面工作一整天。",
+        opts: [
+            {t:"立刻戴上双层口罩", eff:{mood:-5}, msg:"勉强忍受。你靠意志力战胜了异味。"},
+            {t:"立刻停业清理", eff:{perf:-10, mood:+5}, msg:"耽误了十分钟业务，但清除了异味。主管让你加快速度。"},
+            {t:"喷洒香水（违规）", eff:{mood:+10, value:-5}, msg:"气味被香水盖住，但客户投诉银行里味道太怪。"}
+        ]
+    },
+    {
+        tag: "职场", title: "尴尬的舞蹈培训",
+        desc: "迎接新产品，要求所有员工学一段'银行人专属'的尬舞。周三下午强制排练，并在全网点推广。",
+        opts: [
+            {t:"认真跳，并面带微笑", eff:{perf:+10, mood:-10}, msg:"虽然社死，但你的表现力获得了行长赞赏。"},
+            {t:"假装崴脚，坐着观看", eff:{moyu:+15, mood:+10}, msg:"成功逃避排练，心情愉悦。"},
+            {t:"找美颜APP制作宣传视频", eff:{value:+5, mood:+5}, msg:"你的视频获得了分行优秀创意奖，拯救了大家的面子。"}
+        ]
+    },
+    {
+        tag: "报表", title: "报表地狱",
+        desc: "总行发来一张Excel表格，要求填报'网点所有员工昨日的心情波动曲线'，需要精确到小时。你觉得这简直是浪费生命。",
+        opts: [
+            {t:"认真填报，编造合理数据", eff:{mood:-5, perf:+5}, msg:"你用一套完美的虚假数据应付了报表，体现了你的专业编造能力。"},
+            {t:"随机生成数据，一秒提交", eff:{moyu:+15, mood:+10}, msg:"用随机函数搞定一切，然后继续摸鱼。"},
+            {t:"向上反映报表无意义", eff:{value:+10, mood:-5}, msg:"你成功引发了讨论，但最后领导说：'这是总行的任务，照做。'"}
+        ]
+    },
+    {
+        tag: "安全", title: "保安大哥的权力",
+        desc: "中午吃饭，保安大哥把你的车位占了，说他要午休。你必须在烈日下停到很远的地方。",
+        opts: [
+            {t:"找他理论，要求挪车", eff:{mood:-5, value:-5}, msg:"保安大哥骂骂咧咧地挪了，但你俩的关系彻底恶化。"},
+            {t:"给他买瓶水或烟", eff:{salary:-20, value:+5, mood:+5}, msg:"大哥很受用，以后你停车他就帮你看着。收买人心成功。"},
+            {t:"停远点，忍着", eff:{mood:-5}, msg:"你认怂了，但心里把保安大哥骂了一百遍。"}
+        ]
+    },
+    {
+        tag: "柜台", title: "柜台的骚扰",
+        desc: "一个大叔在办业务时，不停地夸你漂亮，并索要你的微信号。后面排队的人开始不耐烦了。",
+        opts: [
+            {t:"严词拒绝，公事公办", eff:{mood:+10, value:+5}, msg:"大叔悻悻而走，你维护了职业形象和尊严。"},
+            {t:"尴尬拖延，寻求大堂经理帮助", eff:{mood:-5, perf:+5}, msg:"大堂经理出面解围，业务顺利办完。"},
+            {t:"假装微信号是工作号，给座机", eff:{moyu:+5, mood:+5}, msg:"大叔打了座机，发现被骗，但你已经下班了。"}
+        ]
+    },
+    {
+        tag: "职场", title: "IT的锅，柜员背",
+        desc: "客户投诉网银登录不上。IT说是客户手机问题。客户投诉到银保监会。主管让你写检讨，承认'未能及时协助客户解决问题'。",
+        opts: [
+            {t:"老实写检讨，息事宁人", eff:{mood:-10, perf:+5}, msg:"你背了锅，但主管对你更加信任，承诺月底给你申请绩效奖励。"},
+            {t:"拒绝写检讨，指出是IT的锅", eff:{value:+10, mood:+5}, msg:"主管对你刮目相看，帮你顶住了压力。"},
+            {t:"联系客户，私下解决", eff:{salary:-100, mood:+5}, msg:"你花100块钱让客户撤诉了。破财消灾。"}
+        ]
+    },
+    {
+        tag: "考核", title: "化妆考核",
+        desc: "分行要求网点进行'职业妆容'考核，要求每个人提交不同妆容的自拍，并写下使用心得。",
+        opts: [
+            {t:"认真化妆，提交完美自拍", eff:{perf:+10, mood:-5}, msg:"你赢得了'网点美妆达人'的称号。"},
+            {t:"找美颜APP或AI换脸", eff:{moyu:+15, mood:+10}, msg:"通过科技手段一键搞定，效果逼真，节省了大量时间。"},
+            {t:"提交素颜照并写心得", eff:{mood:+5, value:-5}, msg:"你坚持了自我，但分行认为你'不够重视考核'。"}
+        ]
+    },
+    {
+        tag: "柜台", title: "卡死的电脑",
+        desc: "你的柜台电脑是全网点最老的一台，内存只有4G，每次开机都要10分钟。客户在排队，电脑又卡死了。",
+        opts: [
+            {t:"重启，并耐心解释", eff:{mood:-10}, msg:"客户投诉你效率低下，但你尽力了。"},
+            {t:"立刻向主管申请更换电脑", eff:{value:+15, mood:+5}, msg:"主管批准了，你的电脑终于升级了！工作效率大幅提升。"},
+            {t:"陪客户聊天拖时间", eff:{mood:+5, perf:-5}, msg:"你和客户聊起了家常，客户心情好转，但后面的队伍越来越长。"}
+        ]
+    },
+    {
+        tag: "加班", title: "午夜12点的邮件",
+        desc: "晚上12点，你正准备睡觉，手机收到行长邮件，要求立刻核对并回复一份'紧急敏感报表'。虽然不是很急，但行长要看你态度。",
+        opts: [
+            {t:"立即回复，并附送早安问候", eff:{perf:+10, mood:-10}, msg:"行长满意地看到你秒回，认可了你的忠诚度。"},
+            {t:"等到早上6点再回复", eff:{moyu:+10, mood:+5}, msg:"你睡了个好觉，但行长问你为什么不第一时间回复。"},
+            {t:"假装没看到邮件", eff:{mood:-5, value:-5}, msg:"第二天被行长当面问责。"}
+        ]
+    },
+    {
+        tag: "营销", title: "卖农产品",
+        desc: "行里扶贫，要求大家购买贫困地区的滞销农产品，并推销给客户。你的任务是推销5斤大米和一箱苹果。",
+        opts: [
+            {t:"自己买下任务量", eff:{salary:-300, mood:+5, value:+2}, msg:"你完成了扶贫任务，虽然破财，但心情不错。"},
+            {t:"向客户卖力推销", eff:{perf:+5, mood:-5}, msg:"客户问你是银行还是超市。你感到一丝屈辱。"},
+            {t:"偷偷在电商平台转卖", eff:{moyu:+10, salary:+50}, msg:"你用更低的价格转卖成功，还赚了点差价。"}
+        ]
+    },
+    {
+        tag: "柜台", title: "硬币塔倒塌",
+        desc: "一个孩子在柜台外玩耍，把客户放在柜台上的硬币塔碰倒了。硬币滚了一地，客户大怒。",
+        opts: [
+            {t:"立刻安抚客户并捡硬币", eff:{mood:-5, perf:+5}, msg:"你和客户一起捡完了硬币，客户的怒气消散了一半。"},
+            {t:"让孩子家长赔偿", eff:{value:-5, mood:-5}, msg:"家长和客户互相吵了起来，场面失控。"},
+            {t:"给孩子一个棒棒糖", eff:{mood:+5}, msg:"孩子安静了，大堂经理处理了后续。"}
+        ]
+    },
+    {
+        tag: "职场", title: "午餐垫付",
+        desc: "组长请大家吃饭，结账时说忘记带钱包，暗示你先垫付。他上次说这句话你垫了500，至今没还。",
+        opts: [
+            {t:"大方垫付，但截图记录", eff:{salary:-300, value:+5}, msg:"组长这次迅速还钱了。你赢得了信任。"},
+            {t:"假装没带钱包", eff:{value:+10, mood:+5}, msg:"你成功避免了垫付，组长尴尬地自己想办法付钱。"},
+            {t:"直接要求他刷卡或转账", eff:{mood:+5}, msg:"你坚持了原则，组长下次不敢找你了。"}
+        ]
+    }
+
+];
+
+// ==========================================
+// 2. 随机生成器组件 (4:1 比例填充)
+// ==========================================
+const randSubjects = ["分行督导", "变态客户", "空降行长", "运营主管", "总行系统", "大堂保安", "保洁阿姨", "外卖小哥"];
+const randActions = ["发现你的领带歪了", "送你一杯奶茶", "让你帮忙带孩子", "把打印机弄坏了", "突击检查你的抽屉", "偷吃了你的外卖", "给你介绍对象"];
+const randConsequences = ["并扣了你50块", "心情变好了", "你感到哭笑不得", "你只想翻白眼", "这居然是好事", "你只能尴尬赔笑"];
+
+function createRandomEvent() {
+    let s = randSubjects[Math.floor(Math.random()*randSubjects.length)];
+    let a = randActions[Math.floor(Math.random()*randActions.length)];
+    let c = randConsequences[Math.floor(Math.random()*randConsequences.length)];
+    return {
+        tag: "突发",
+        title: `${s}的突袭`,
+        desc: `【随机事件】${s}${a}，${c}。`,
+        opts: [
+            {t: "默默承受", eff:{mood:-2, perf:+2}, msg: "生活就是这样。"},
+            {t: "积极应对", eff:{mood:+5, value:+2}, msg: "你心态真好。"},
+            {t: "无视发生", eff:{moyu:+5}, msg: "只要我不尴尬，尴尬的就是别人。"}
+        ]
+    };
+}
+
+// ==========================================
+// 3. 游戏逻辑核心 (数值平衡调整)
+// ==========================================
+
+const MAX_STEPS = 20;
+const MANUAL_COUNT = 16; 
+const RANDOM_COUNT = 4; 
+
+let state = { step: 1, salary: 8000, mood: 70, value: 10, moyu: 0, perf: 100 }; // 初始心情上调至70
+let gameDeck = []; 
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function initGame() {
+    let shuffledManual = shuffle([...manualEventsPool]); 
+    let selectedManual = shuffledManual.slice(0, MANUAL_COUNT);
+    let selectedRandom = [];
+    for(let i=0; i<RANDOM_COUNT; i++) selectedRandom.push(createRandomEvent());
+
+    gameDeck = shuffle([...selectedManual, ...selectedRandom]);
+    state = { step: 1, salary: 8000, mood: 70, value: 10, moyu: 0, perf: 100 };
+    
+    updateUI();
+    document.getElementById('ending-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = 'flex';
+    loadEvent();
+}
+
+function updateUI() {
+    document.getElementById('step-display').innerText = state.step;
+    document.getElementById('stat-salary').innerText = state.salary;
+    document.getElementById('stat-mood').innerText = state.mood;
+    document.getElementById('stat-value').innerText = state.value;
+}
+
+function loadEvent() {
+    if (gameDeck.length === 0) return; 
+    const evt = gameDeck.pop(); 
+    
+    document.getElementById('event-tag').innerText = evt.tag;
+    document.getElementById('event-tag').style.background = evt.tag === "突发" ? "#ffeaa7" : (evt.tag === "机遇" ? "#d4edda" : "#e1f0fa");
+    document.getElementById('event-tag').style.color = evt.tag === "突发" ? "#d35400" : (evt.tag === "机遇" ? "#155724" : "#1a5f7a");
+    
+    document.getElementById('event-title').innerText = evt.title;
+    document.getElementById('event-desc').innerText = evt.desc;
+    
+    const box = document.getElementById('options-box');
+    box.innerHTML = '';
+    
+    evt.opts.forEach(opt => {
+        const btn = document.createElement('div');
+        btn.className = 'option-btn';
+        btn.innerHTML = `<span class="btn-icon">👉</span><span>${opt.t}</span>`;
+        btn.onclick = () => handleOption(opt);
+        box.appendChild(btn);
+    });
+}
+
+function handleOption(opt) {
+    let changes = [];
+    if(opt.eff.salary) { state.salary += opt.eff.salary; changes.push(`薪资 ${opt.eff.salary>0?'+':''}${opt.eff.salary}`); }
+    if(opt.eff.mood) { state.mood += opt.eff.mood; changes.push(`心情 ${opt.eff.mood>0?'+':''}${opt.eff.mood}`); }
+    if(opt.eff.value) { state.value += opt.eff.value; changes.push(`价值 ${opt.eff.value>0?'+':''}${opt.eff.value}`); }
+    if(opt.eff.moyu) { state.moyu += opt.eff.moyu; } 
+    if(opt.eff.perf) { state.perf += opt.eff.perf; }
+
+    updateUI();
+    
+    document.getElementById('result-text').innerText = opt.msg;
+    document.getElementById('result-changes').innerText = changes.join(' | ') || "数值无变化";
+    document.getElementById('result-modal').style.display = 'flex';
+
+    checkAchievements();
+}
+
+function nextTurn() {
+    document.getElementById('result-modal').style.display = 'none';
+    
+    // 降低离职门槛：心情 < 0 才离职，而不是 <= 0
+    if(state.mood < 0) return endGame("breakdown");
+    if(state.salary < -5000) return endGame("debt"); // 破产门槛降低
+
+    state.step++;
+    if(state.step > MAX_STEPS) {
+        endGame("normal");
+    } else {
+        loadEvent();
+    }
+}
+
+function checkAchievements() {
+    if(state.moyu > 40 && !window.hasMoyu) { showToast("🏆 成就：【薪水小偷】"); window.hasMoyu = true; }
+    if(state.salary > 12000 && !window.hasRich) { showToast("🏆 成就：【金领民工】"); window.hasRich = true; }
+    if(state.value > 50 && !window.hasValue) { showToast("🏆 成就：【明日之星】"); window.hasValue = true; }
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.style.display = 'block';
+    setTimeout(()=>t.style.display='none', 3000);
+}
+
+// ==========================================
+// 4. 结局判定 (门槛下调，让成功更容易)
+// ==========================================
+function endGame(type) {
+    document.getElementById('game-screen').style.display = 'none';
+    const endScreen = document.getElementById('ending-screen');
+    endScreen.style.display = 'block';
+    const t = document.getElementById('end-title');
+    const d = document.getElementById('end-desc');
+
+    if(type === "breakdown") {
+        t.innerText = "💀 结局：精神离职";
+        d.innerText = "心情值彻底耗尽。你当场辞职，虽然没有下家，但你觉得天都亮了。";
+    } else if(type === "debt") {
+        t.innerText = "💸 结局：负债累累";
+        d.innerText = "工资被扣光还倒贴。你被迫离职去送外卖还债。";
+    } else {
+        // 判定优先级：总行 > 分行/支行长 > 摸鱼 > 普通
+        // 降低了数值要求，增加“升职”概率
+        if(state.value >= 60 && state.perf >= 130) {
+            t.innerText = "👑 结局：总行部门总经理";
+            d.innerText = "凭借卓越的业绩和极高的人生价值，你被调回总行核心部门！现在的你，坐在宽敞的办公室里，终于活成了你曾经讨厌的样子——给基层发指标。";
+        } else if(state.value >= 40 && state.salary >= 10000) {
+            t.innerText = "🐯 结局：支行行长";
+            d.innerText = "你没回总行，但在当地混成了'土皇帝'。你深谙人情世故，酒量惊人，手下管着几十号人，日子过得相当滋润。";
+        } else if(state.moyu >= 50) {
+            t.innerText = "🐢 结局：网点扫地僧";
+            d.innerText = "你既没升职也没离职，但你练就了一身'太极'功夫。只要我不干活，就不会犯错。你是网点里最快乐的老油条，谁也拿你没办法。";
+        } else if(state.salary >= 15000) {
+             t.innerText = "💰 结局：金牌理财经理";
+             d.innerText = "你放弃了仕途，专注于搞钱。凭借庞大的客户群，你的奖金拿到手软，虽然累点，但看着银行卡余额，你觉得值了。";
+        } else {
+            t.innerText = "🏃 结局：平凡的辞职者";
+            d.innerText = "20个月的体验卡到期。你发现自己还是不适合这里，拿着积攒的一点工资，你选择了裸辞去旅游。江湖路远，有缘再见！";
+        }
+        d.innerHTML += `<br><br><strong>最终面板：</strong><br>💰存款:${state.salary} | 📉心情:${state.mood} | 📈价值:${state.value}`;
+    }
+}
+
+initGame();
+</script>
+</body>
+</html>
